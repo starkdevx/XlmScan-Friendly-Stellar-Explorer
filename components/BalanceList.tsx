@@ -1,7 +1,18 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Check, ChevronDown, ChevronUp, Copy, Eye, EyeOff } from "lucide-react";
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  Copy,
+  Eye,
+  EyeOff,
+  Search,
+  X,
+} from "lucide-react";
 import type { AccountBalance } from "@/lib/stellar/providers/types";
 import { formatAmount, shortenAddress } from "@/lib/stellar/utils/format";
 
@@ -13,20 +24,25 @@ interface BalanceListProps {
 function getTokenAvatarStyle(code: string, type: AccountBalance["asset"]["type"]): string {
   const upper = code.toUpperCase();
   if (type === "native" || upper === "XLM") {
-    return "from-cyan-400 via-sky-500 to-indigo-600 text-white shadow-cyan-500/25";
+    return "from-cyan-400 via-sky-500 to-indigo-600 text-white";
   }
   if (upper === "USDC" || upper === "EURC" || upper === "USDT" || upper === "PYUSD") {
-    return "from-emerald-400 to-teal-600 text-white shadow-emerald-500/20";
+    return "from-emerald-400 to-teal-600 text-white";
   }
   if (type === "soroban") {
-    return "from-fuchsia-500 to-purple-600 text-white shadow-purple-500/20";
+    return "from-fuchsia-500 to-purple-600 text-white";
   }
-  return "from-indigo-500 to-violet-600 text-white shadow-indigo-500/20";
+  return "from-indigo-500 to-violet-600 text-white";
 }
 
+const PAGE_SIZE_OPTIONS = [10, 20, 30] as const;
+
 export function BalanceList({ balances, compactLimit }: BalanceListProps) {
-  const [showAll, setShowAll] = useState(false);
+  const [rowsPerPage, setRowsPerPage] = useState<number>(compactLimit ?? 10);
+  const [page, setPage] = useState(1);
   const [hideZero, setHideZero] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [showSearch, setShowSearch] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const sortedBalances = useMemo(() => {
@@ -45,9 +61,23 @@ export function BalanceList({ balances, compactLimit }: BalanceListProps) {
   );
 
   const filtered = useMemo(() => {
-    if (!hideZero) return sortedBalances;
-    return sortedBalances.filter((b) => Number(b.balance) > 0);
-  }, [sortedBalances, hideZero]);
+    const q = searchTerm.trim().toLowerCase();
+    return sortedBalances.filter((b) => {
+      if (hideZero && Number(b.balance) === 0) return false;
+      if (q) {
+        const codeMatch = b.asset.code.toLowerCase().includes(q);
+        const issuerMatch = b.asset.issuer?.toLowerCase().includes(q);
+        const contractMatch = b.asset.contractId?.toLowerCase().includes(q);
+        if (!codeMatch && !issuerMatch && !contractMatch) return false;
+      }
+      return true;
+    });
+  }, [sortedBalances, hideZero, searchTerm]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / rowsPerPage));
+  const safePage = Math.min(page, totalPages);
+  const startIdx = (safePage - 1) * rowsPerPage;
+  const visible = filtered.slice(startIdx, startIdx + rowsPerPage);
 
   if (balances.length === 0) {
     return (
@@ -57,143 +87,259 @@ export function BalanceList({ balances, compactLimit }: BalanceListProps) {
     );
   }
 
-  const hasLimit = typeof compactLimit === "number" && filtered.length > compactLimit;
-  const visible = hasLimit && !showAll ? filtered.slice(0, compactLimit) : filtered;
-
   function handleCopy(id: string) {
     navigator.clipboard?.writeText(id);
     setCopiedId(id);
     setTimeout(() => setCopiedId(null), 1500);
   }
 
+  function handleRowsPerPageChange(size: number) {
+    setRowsPerPage(size);
+    setPage(1);
+  }
+
   return (
-    <div className="space-y-3">
-      {zeroCount > 0 && zeroCount < sortedBalances.length && (
-        <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={() => setHideZero((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] font-medium text-slate-300 transition hover:border-cyan-400/30 hover:text-white"
-          >
-            {hideZero ? (
-              <>
-                <Eye className="h-3 w-3 text-cyan-400" />
-                <span>Show {zeroCount} zero-balance trustline{zeroCount === 1 ? "" : "s"}</span>
-              </>
-            ) : (
-              <>
-                <EyeOff className="h-3 w-3 text-slate-400" />
-                <span>Hide {zeroCount} zero balance{zeroCount === 1 ? "" : "s"}</span>
-              </>
-            )}
-          </button>
-        </div>
-      )}
+    <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0b101d]/95 shadow-2xl shadow-black/40 backdrop-blur-md">
+      {/* Top Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold text-white">
+            {filtered.length} token{filtered.length === 1 ? "" : "s"}
+          </span>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {visible.map((item, idx) => {
-          const isNative = item.asset.type === "native";
-          const isSoroban = item.asset.type === "soroban";
-          const isZero = Number(item.balance) === 0;
-          const identifier = item.asset.issuer ?? item.asset.contractId;
-          const avatarStyle = getTokenAvatarStyle(item.asset.code, item.asset.type);
-
-          return (
-            <div
-              key={`${item.asset.code}-${identifier ?? idx}`}
-              className={`group relative overflow-hidden rounded-2xl border bg-[#0d1324]/90 p-4 shadow-lg shadow-black/25 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-cyan-400/40 hover:shadow-cyan-500/10 ${
-                isZero ? "border-white/5 opacity-70" : "border-white/10"
+          {zeroCount > 0 && zeroCount < sortedBalances.length && (
+            <button
+              type="button"
+              onClick={() => {
+                setHideZero((prev) => !prev);
+                setPage(1);
+              }}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition ${
+                hideZero
+                  ? "border-cyan-400/40 bg-cyan-500/10 text-cyan-200"
+                  : "border-white/10 bg-white/[0.04] text-slate-300 hover:border-white/20 hover:text-white"
               }`}
             >
-              <div
-                className={`pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r opacity-70 transition-opacity group-hover:opacity-100 ${
-                  isNative
-                    ? "from-indigo-500 via-cyan-400 to-teal-400"
-                    : isSoroban
-                    ? "from-cyan-400 to-purple-500"
-                    : "from-violet-500 to-indigo-500"
-                }`}
-              />
+              {hideZero ? (
+                <Eye className="h-3 w-3 text-cyan-300" />
+              ) : (
+                <EyeOff className="h-3 w-3 text-slate-400" />
+              )}
+              <span>
+                {hideZero ? `Showing non-zero (${zeroCount} hidden)` : "Hide 0 balances"}
+              </span>
+            </button>
+          )}
+        </div>
 
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-2">
+          {showSearch ? (
+            <div className="flex items-center gap-1.5 rounded-lg border border-white/15 bg-[#060913] px-2.5 py-1">
+              <Search className="h-3.5 w-3.5 text-slate-400" />
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Filter token..."
+                autoFocus
+                className="w-28 bg-transparent text-xs text-white placeholder:text-slate-500 focus:outline-none sm:w-36"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchTerm("");
+                  setShowSearch(false);
+                  setPage(1);
+                }}
+                className="text-slate-400 hover:text-white"
+                aria-label="Close token filter"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </div>
+          ) : (
+            balances.length > 3 && (
+              <button
+                type="button"
+                onClick={() => setShowSearch(true)}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-slate-400 transition hover:border-white/20 hover:text-white"
+                title="Filter tokens"
+              >
+                <Search className="h-3.5 w-3.5" />
+              </button>
+            )
+          )}
+        </div>
+      </div>
+
+      {/* Table Header */}
+      <div className="grid grid-cols-12 items-center border-b border-white/10 bg-white/[0.02] px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+        <div className="col-span-6 sm:col-span-5">Token</div>
+        <div className="hidden sm:block sm:col-span-2">Type</div>
+        <div className="hidden md:block md:col-span-2">Issuer / ID</div>
+        <div className="col-span-6 text-right sm:col-span-5 md:col-span-3">Balance</div>
+      </div>
+
+      {/* Rows */}
+      {visible.length === 0 ? (
+        <div className="px-4 py-8 text-center text-xs text-slate-400">
+          No tokens match your filter.
+        </div>
+      ) : (
+        <div className="divide-y divide-white/[0.06]">
+          {visible.map((item, idx) => {
+            const isNative = item.asset.type === "native";
+            const isSoroban = item.asset.type === "soroban";
+            const isZero = Number(item.balance) === 0;
+            const identifier = item.asset.issuer ?? item.asset.contractId;
+            const avatarStyle = getTokenAvatarStyle(item.asset.code, item.asset.type);
+
+            return (
+              <div
+                key={`${item.asset.code}-${identifier ?? idx}`}
+                className={`grid grid-cols-12 items-center px-4 py-3 transition-colors hover:bg-white/[0.03] ${
+                  isZero ? "opacity-60" : ""
+                }`}
+              >
+                {/* Token Column */}
+                <div className="col-span-6 flex items-center gap-3 min-w-0 sm:col-span-5">
                   <div
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-[11px] font-bold tracking-tight shadow-md ${avatarStyle}`}
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br text-[10px] font-bold tracking-tight shadow-sm ${avatarStyle}`}
                   >
                     {item.asset.code.slice(0, 4)}
                   </div>
                   <div className="min-w-0">
-                    <div className="truncate font-heading text-sm font-bold tracking-tight text-white">
-                      {item.asset.code}
+                    <div className="flex items-center gap-1.5">
+                      <span className="truncate font-heading text-sm font-semibold text-white">
+                        {item.asset.code}
+                      </span>
+                      {identifier && (
+                        <button
+                          type="button"
+                          onClick={() => handleCopy(identifier)}
+                          title={`Copy ${identifier}`}
+                          className="inline-flex items-center text-slate-500 transition hover:text-cyan-300"
+                        >
+                          {copiedId === identifier ? (
+                            <Check className="h-3 w-3 text-emerald-400" />
+                          ) : (
+                            <Copy className="h-3 w-3" />
+                          )}
+                        </button>
+                      )}
                     </div>
-                    <span
-                      className={`inline-block text-[10px] font-semibold uppercase tracking-wider ${
-                        isNative
-                          ? "text-cyan-300"
-                          : isSoroban
-                          ? "text-purple-300"
-                          : "text-indigo-300"
-                      }`}
-                    >
+                    <div className="text-[11px] text-slate-400 sm:hidden">
                       {isNative ? "Native XLM" : isSoroban ? "Soroban" : "Classic"}
-                    </span>
+                    </div>
                   </div>
                 </div>
 
-                <div className="text-right">
-                  <div className="font-heading text-lg font-bold tracking-tight text-slate-50 tabular-nums">
-                    {formatAmount(item.balance)}
-                  </div>
+                {/* Type Column */}
+                <div className="hidden sm:block sm:col-span-2">
+                  <span
+                    className={`inline-flex rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+                      isNative
+                        ? "bg-cyan-500/10 text-cyan-300"
+                        : isSoroban
+                        ? "bg-purple-500/10 text-purple-300"
+                        : "bg-indigo-500/10 text-indigo-300"
+                    }`}
+                  >
+                    {isNative ? "Native" : isSoroban ? "Soroban" : "Classic"}
+                  </span>
+                </div>
+
+                {/* Issuer / Contract Column */}
+                <div className="hidden md:block md:col-span-2">
+                  {identifier ? (
+                    <span className="font-mono text-xs text-slate-400">
+                      {shortenAddress(identifier, 4)}
+                    </span>
+                  ) : (
+                    <span className="text-xs text-slate-500">Stellar Ledger</span>
+                  )}
+                </div>
+
+                {/* Balance Column */}
+                <div className="col-span-6 text-right font-heading text-sm font-semibold tabular-nums text-white sm:col-span-5 md:col-span-3">
+                  {formatAmount(item.balance)}{" "}
+                  <span className="text-xs font-medium text-slate-400">
+                    {item.asset.code}
+                  </span>
                 </div>
               </div>
+            );
+          })}
+        </div>
+      )}
 
-              {identifier && (
-                <div className="mt-3 flex items-center justify-between border-t border-white/5 pt-2.5">
-                  <span className="font-mono text-[11px] text-slate-400">
-                    {item.asset.issuer ? "Issuer " : "Contract "}
-                    <span className="text-slate-300">{shortenAddress(identifier, 5)}</span>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleCopy(identifier)}
-                    title={`Copy ${identifier}`}
-                    className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] text-slate-400 transition hover:bg-white/5 hover:text-cyan-300"
-                  >
-                    {copiedId === identifier ? (
-                      <>
-                        <Check className="h-3 w-3 text-emerald-400" />
-                        <span className="text-emerald-400">Copied</span>
-                      </>
-                    ) : (
-                      <Copy className="h-3 w-3" />
-                    )}
-                  </button>
-                </div>
-              )}
+      {/* Bottom Pagination Footer */}
+      {filtered.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-white/[0.02] px-4 py-2.5 text-xs text-slate-400">
+          <div className="flex items-center gap-2">
+            <span>Rows per page</span>
+            <div className="inline-flex overflow-hidden rounded-lg border border-white/10 bg-[#070a14]">
+              {PAGE_SIZE_OPTIONS.map((size) => (
+                <button
+                  key={size}
+                  type="button"
+                  onClick={() => handleRowsPerPageChange(size)}
+                  className={`px-2.5 py-1 text-[11px] font-semibold transition ${
+                    rowsPerPage === size
+                      ? "bg-white/10 text-white"
+                      : "text-slate-400 hover:text-white"
+                  }`}
+                >
+                  {size}
+                </button>
+              ))}
             </div>
-          );
-        })}
-      </div>
+          </div>
 
-      {hasLimit && (
-        <div className="flex justify-center pt-1">
-          <button
-            type="button"
-            onClick={() => setShowAll((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2 text-xs font-semibold text-slate-200 transition hover:border-cyan-400/40 hover:bg-white/[0.08] hover:text-white"
-          >
-            {showAll ? (
-              <>
-                <ChevronUp className="h-3.5 w-3.5 text-cyan-400" />
-                <span>Show fewer tokens</span>
-              </>
-            ) : (
-              <>
-                <ChevronDown className="h-3.5 w-3.5 text-cyan-400" />
-                <span>Show all {filtered.length} tokens</span>
-              </>
-            )}
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={safePage <= 1}
+              onClick={() => setPage(1)}
+              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-[#070a14] text-slate-300 transition hover:border-white/20 hover:text-white disabled:opacity-35 disabled:pointer-events-none"
+              aria-label="First page"
+            >
+              <ChevronsLeft className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              disabled={safePage <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-[#070a14] text-slate-300 transition hover:border-white/20 hover:text-white disabled:opacity-35 disabled:pointer-events-none"
+              aria-label="Previous page"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+            </button>
+            <span className="px-2 text-[11px] font-medium text-slate-300">
+              Page {safePage} of {totalPages}
+            </span>
+            <button
+              type="button"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-[#070a14] text-slate-300 transition hover:border-white/20 hover:text-white disabled:opacity-35 disabled:pointer-events-none"
+              aria-label="Next page"
+            >
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage(totalPages)}
+              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-[#070a14] text-slate-300 transition hover:border-white/20 hover:text-white disabled:opacity-35 disabled:pointer-events-none"
+              aria-label="Last page"
+            >
+              <ChevronsRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
       )}
     </div>

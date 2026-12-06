@@ -246,7 +246,7 @@ export function NaturalLanguageResult({ result }: NaturalLanguageResultProps) {
             </h3>
           </div>
           <BalanceList
-            compactLimit={6}
+            compactLimit={10}
             balances={result.evidence.balances.map((b) => ({
               asset: {
                 type: b.code === "XLM" && !b.issuer ? "native" : "credit_alphanum4",

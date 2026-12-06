@@ -24,14 +24,19 @@ export function shortenAddress(address?: string, chars = 4): string {
 }
 
 export function formatAmount(amount: string | number): string {
-  const str = typeof amount === "number" ? amount.toString() : amount;
+  const str = typeof amount === "number" ? amount.toString() : amount.trim();
   const num = Number(str);
   if (!Number.isFinite(num)) return str;
-  const [intPart, decPart] = str.split(".");
-  const formattedInt = Number(intPart).toLocaleString("en-US");
-  if (!decPart) return formattedInt;
-  const trimmedDec = decPart.replace(/0+$/, "");
-  return trimmedDec ? `${formattedInt}.${trimmedDec}` : formattedInt;
+
+  if (Number.isInteger(num) && !str.includes(".")) {
+    return num.toLocaleString("en-US");
+  }
+
+  const rounded = Math.round((num + Number.EPSILON) * 100) / 100;
+  return rounded.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
 }
 
 export function formatDateShort(iso?: string): string {
