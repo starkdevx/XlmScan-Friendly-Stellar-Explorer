@@ -56,6 +56,15 @@ export interface NaturalLanguageQueryResult {
   evidence: {
     transfers?: TransferRecord[];
     transactionHash?: string;
+    transactionSummary?: {
+      hash: string;
+      successful: boolean;
+      ledger?: number;
+      timestamp?: string;
+      feeXlm?: string;
+      operationCount: number;
+      sourceAccount?: string;
+    };
     balances?: Array<{ code: string; balance: string; issuer?: string }>;
   };
   coverage: CoverageInfo;
