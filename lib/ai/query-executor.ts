@@ -104,7 +104,18 @@ export async function executeNaturalLanguageQuery(
       headline: humanized.statusLabel,
       subheadline: humanized.ledgerDescription,
       answer: humanized.summary,
-      evidence: { transactionHash: transaction.hash },
+      evidence: {
+        transactionHash: transaction.hash,
+        transactionSummary: {
+          hash: transaction.hash,
+          successful: transaction.status === "SUCCESS",
+          ledger: transaction.ledger,
+          timestamp: transaction.closedAt,
+          feeXlm: transaction.feeChargedXlm,
+          operationCount: transaction.operations.length,
+          sourceAccount: transaction.sourceAccount,
+        },
+      },
       coverage: transaction.coverage,
       cached: false,
     };
@@ -120,18 +131,34 @@ export async function executeNaturalLanguageQuery(
         )
       : balResult.balances;
 
-    const summaryParts = filtered.map(
+    const sorted = [...filtered].sort((a, b) => {
+      if (a.asset.type === "native" && b.asset.type !== "native") return -1;
+      if (b.asset.type === "native" && a.asset.type !== "native") return 1;
+      return Number(b.balance) - Number(a.balance);
+    });
+
+    const nonZero = sorted.filter((b) => Number(b.balance) > 0);
+    const displayList = nonZero.length > 0 ? nonZero : sorted;
+
+    const summaryParts = displayList.map(
       (b) => `${formatAmount(b.balance)} ${b.asset.code}`
     );
 
     const headline =
-      summaryParts.length > 0 ? summaryParts.slice(0, 2).join(" · ") : "0 balances";
+      sorted.length === 0
+        ? "0 balances"
+        : sorted.length === 1
+        ? summaryParts[0]
+        : `${sorted.length} Assets Held`;
+
     const answer =
-      filtered.length > 0
-        ? `Wallet ${shortenAddress(intent.address)} currently holds ${summaryParts.join(", ")}.`
-        : intent.asset?.code
-        ? `Wallet ${shortenAddress(intent.address)} does not hold any ${intent.asset.code}.`
-        : `Wallet ${shortenAddress(intent.address)} has no active asset balances.`;
+      sorted.length === 0
+        ? intent.asset?.code
+          ? `Wallet ${shortenAddress(intent.address)} does not hold any ${intent.asset.code}.`
+          : `Wallet ${shortenAddress(intent.address)} has no active asset balances.`
+        : sorted.length <= 3
+        ? `Wallet ${shortenAddress(intent.address)} holds ${summaryParts.join(", ")}.`
+        : `Wallet ${shortenAddress(intent.address)} holds ${sorted.length} assets, led by ${summaryParts.slice(0, 2).join(" and ")}.`;
 
     const result: NaturalLanguageQueryResult = {
       question,
@@ -143,7 +170,7 @@ export async function executeNaturalLanguageQuery(
         : "Current account snapshot",
       answer,
       evidence: {
-        balances: filtered.map((b) => ({
+        balances: sorted.map((b) => ({
           code: b.asset.code,
           balance: b.balance,
           issuer: b.asset.issuer,
