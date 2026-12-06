@@ -64,6 +64,22 @@ export interface NaturalLanguageQueryResult {
       feeXlm?: string;
       operationCount: number;
       sourceAccount?: string;
+      memo?: { type: string; value: string };
+      contractId?: string;
+      functionName?: string;
+      operations?: Array<{
+        index: number;
+        title: string;
+        sentence: string;
+        category: string;
+      }>;
+      assetMovements?: Array<{
+        direction: string;
+        assetCode: string;
+        amount: string;
+        from?: string;
+        to?: string;
+      }>;
     };
     balances?: Array<{ code: string; balance: string; issuer?: string }>;
   };

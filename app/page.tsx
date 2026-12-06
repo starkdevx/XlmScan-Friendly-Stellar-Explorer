@@ -76,9 +76,9 @@ export default function HomePage() {
   const [seedInput, setSeedInput] = useState("");
 
   return (
-    <div className="relative mx-auto max-w-5xl py-10 sm:py-16">
+    <div className="relative mx-auto max-w-5xl py-4 sm:py-4">
       {/* Ambient background glow */}
-      <div className="pointer-events-none absolute -top-20 left-1/2 -z-10 h-80 w-[620px] -translate-x-1/2 rounded-full bg-gradient-to-tr from-indigo-500/25 via-cyan-400/20 to-purple-500/25 blur-3xl opacity-75 dark:opacity-40" />
+      <div className="border border-yellow-400 pointer-events-none absolute -top-20 left-1/2 -z-10 h-80 w-[620px] -translate-x-1/2 rounded-full bg-gradient-to-tr from-indigo-500/25 via-cyan-400/20 to-purple-500/25 blur-3xl opacity-75 dark:opacity-40" />
 
       {/* Hero Section */}
       <div className="text-center space-y-4 max-w-5xl mx-auto px-2">

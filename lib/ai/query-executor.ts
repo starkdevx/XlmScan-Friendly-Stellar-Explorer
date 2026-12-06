@@ -23,6 +23,7 @@ export function buildQueryCacheKey(
   intent: ParsedIntent
 ): string {
   const parts = [
+    "v2",
     network,
     intent.intent,
     intent.address ?? "",
@@ -97,6 +98,9 @@ export async function executeNaturalLanguageQuery(
     }
 
     const humanized = humanizeTransaction(transaction);
+    const sorobanOp = transaction.operations.find(
+      (op) => op.contractId || op.functionName
+    );
     const result: NaturalLanguageQueryResult = {
       question,
       network,
@@ -114,6 +118,17 @@ export async function executeNaturalLanguageQuery(
           feeXlm: transaction.feeChargedXlm,
           operationCount: transaction.operations.length,
           sourceAccount: transaction.sourceAccount,
+          memo: transaction.memo,
+          contractId: sorobanOp?.contractId,
+          functionName: sorobanOp?.functionName,
+          operations: humanized.operations,
+          assetMovements: humanized.assetMovements.map((m) => ({
+            direction: m.direction,
+            assetCode: m.assetCode,
+            amount: m.amount,
+            from: m.from,
+            to: m.to,
+          })),
         },
       },
       coverage: transaction.coverage,

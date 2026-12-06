@@ -39,10 +39,23 @@ export function formatAmount(amount: string | number): string {
   });
 }
 
+function parseTimestamp(value?: string): Date | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (/^\d{10}$/.test(trimmed)) {
+    return new Date(Number(trimmed) * 1000);
+  }
+  if (/^\d{13}$/.test(trimmed)) {
+    return new Date(Number(trimmed));
+  }
+  const d = new Date(trimmed);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
 export function formatDateShort(iso?: string): string {
   if (!iso) return "unknown time";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
+  const d = parseTimestamp(iso);
+  if (!d) return iso;
   return d.toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
@@ -52,8 +65,8 @@ export function formatDateShort(iso?: string): string {
 
 export function formatDateTime(iso?: string): string {
   if (!iso) return "unknown time";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
+  const d = parseTimestamp(iso);
+  if (!d) return iso;
   return d.toLocaleString("en-US", {
     month: "short",
     day: "numeric",
