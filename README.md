@@ -16,6 +16,9 @@ Ask questions about Stellar in plain natural language and get clear, human-reada
 - **Network Health & Fees**: Live health status, average ledger finality time, `tx/s` & `ops/s` throughput, protocol version, base reserve, total XLM supply, and a **Normal / Elevated / Surge** fee gauge.
 - **Ledger Breakdown**: Ledger summary strip paired with a clickable table of transactions inside that ledger.
 
+## Demo
+![Demo](https://github.com/starkdevx/XlmScan-Friendly-Stellar-Explorer/blob/main/demoo.gif)
+
 ## Screenshots
 
 ### 1. Stellar network health & fees (Network)
