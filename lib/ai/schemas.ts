@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type {
   CoverageInfo,
+  LedgerBreakdownResult,
   NetworkPulseResult,
   TransferRecord,
 } from "../stellar/providers/types";
@@ -11,6 +12,7 @@ export const IntentTypeSchema = z.enum([
   "transaction_details",
   "contract_events",
   "network_pulse",
+  "ledger_details",
   "ambiguous",
 ]);
 
@@ -29,6 +31,7 @@ export const ParsedIntentSchema = z.object({
   address: z.string().optional(),
   txHash: z.string().optional(),
   contractId: z.string().optional(),
+  ledgerSequence: z.number().int().positive().optional(),
   direction: DirectionSchema.default("all"),
   asset: z
     .object({
@@ -88,6 +91,7 @@ export interface NaturalLanguageQueryResult {
     };
     balances?: Array<{ code: string; balance: string; issuer?: string }>;
     networkPulse?: NetworkPulseResult;
+    ledgerBreakdown?: LedgerBreakdownResult;
   };
   coverage: CoverageInfo;
   cached: boolean;

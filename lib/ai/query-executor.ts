@@ -6,6 +6,7 @@ import {
   fetchAccountBalances,
   fetchAccountTransfers,
   fetchContractEvents,
+  fetchLedgerBreakdown,
   fetchNetworkPulse,
   fetchTransaction,
 } from "../stellar/data-source";
@@ -30,6 +31,7 @@ export function buildQueryCacheKey(
     intent.address ?? "",
     intent.txHash ?? "",
     intent.contractId ?? "",
+    String(intent.ledgerSequence ?? ""),
     intent.direction,
     intent.asset?.code?.toUpperCase() ?? "ALL",
     intent.time_range?.from ?? "",
@@ -80,6 +82,64 @@ export async function executeNaturalLanguageQuery(
       coverage: pulse.coverage,
       cached: false,
     };
+  }
+
+  if (intent.intent === "ledger_details") {
+    if (intent.ledgerSequence != null) {
+      const cacheKey = buildQueryCacheKey(network, intent);
+      const cached =
+        await getCachedQueryResult<NaturalLanguageQueryResult>(cacheKey);
+      if (cached) {
+        return { ...cached, question, cached: true };
+      }
+    }
+
+    try {
+      const ledger = await fetchLedgerBreakdown(
+        network,
+        intent.ledgerSequence,
+        Math.min(intent.limit ?? 10, 20)
+      );
+      const totalTxs = ledger.successfulTxCount + ledger.failedTxCount;
+      const result: NaturalLanguageQueryResult = {
+        question,
+        network,
+        parsedIntent: intent,
+        headline: `Ledger #${ledger.sequence.toLocaleString("en-US")}`,
+        subheadline: `${totalTxs} transaction${totalTxs === 1 ? "" : "s"} · ${ledger.operationCount} operations · Protocol v${ledger.protocolVersion}`,
+        answer: `Ledger #${ledger.sequence.toLocaleString("en-US")} closed on ${formatDateShort(ledger.closedAt)} with ${ledger.successfulTxCount} successful transaction(s)${ledger.failedTxCount > 0 ? ` (${ledger.failedTxCount} failed)` : ""} and ${ledger.operationCount} total operation(s). Showing ${ledger.transactions.length} transaction(s) below.`,
+        evidence: { ledgerBreakdown: ledger },
+        coverage: ledger.coverage,
+        cached: false,
+      };
+      if (intent.ledgerSequence != null) {
+        await saveCachedQueryResult(
+          buildQueryCacheKey(network, intent),
+          network,
+          intent.intent,
+          result
+        );
+      }
+      return result;
+    } catch {
+      return {
+        question,
+        network,
+        parsedIntent: intent,
+        headline:
+          intent.ledgerSequence != null
+            ? `Ledger #${intent.ledgerSequence.toLocaleString("en-US")} not found`
+            : "Ledger unavailable",
+        subheadline: `Stellar ${network}`,
+        answer:
+          intent.ledgerSequence != null
+            ? `Could not find ledger #${intent.ledgerSequence.toLocaleString("en-US")} on Stellar ${network}. Check the ledger sequence or try switching networks.`
+            : "Could not fetch the latest ledger transactions right now.",
+        evidence: {},
+        coverage: { provider: "horizon_public", method: "horizon/ledgers" },
+        cached: false,
+      };
+    }
   }
 
   const cacheKey = buildQueryCacheKey(network, intent);

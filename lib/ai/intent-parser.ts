@@ -220,6 +220,33 @@ export function parseIntentDeterministic(
     });
   }
 
+  const ledgerSeqMatch = lower.match(/\b(?:ledger|block)\s*#?\s*(\d[\d,]{3,})\b/);
+  if (!address && !txHash && ledgerSeqMatch) {
+    return ParsedIntentSchema.parse({
+      intent: "ledger_details",
+      ledgerSequence: Number(ledgerSeqMatch[1].replace(/,/g, "")),
+      direction: "all",
+      aggregation: "list",
+      limit: limit ?? 10,
+    });
+  }
+
+  if (
+    !address &&
+    !txHash &&
+    /\b(?:ledger|block)\b/.test(lower) &&
+    /\b(?:what\s+happened|transactions?|txs?|inside|breakdown|activity)\b/.test(
+      lower
+    )
+  ) {
+    return ParsedIntentSchema.parse({
+      intent: "ledger_details",
+      direction: "all",
+      aggregation: "list",
+      limit: limit ?? 10,
+    });
+  }
+
   if (
     !address &&
     !txHash &&
@@ -303,10 +330,11 @@ function buildIntentSystemPrompt(
     "Extract structured JSON matching this exact schema:",
     JSON.stringify({
       intent:
-        "account_transfers | account_balances | transaction_details | contract_events | network_pulse | ambiguous",
+        "account_transfers | account_balances | transaction_details | contract_events | network_pulse | ledger_details | ambiguous",
       address: "optional G... Stellar account",
       txHash: "optional 64-char hex transaction hash",
       contractId: "optional C... contract ID",
+      ledgerSequence: "optional integer ledger sequence",
       direction: "incoming | outgoing | all",
       asset: "{ code: string } optional",
       time_range: "{ from?: ISO8601, to?: ISO8601, label?: string } optional",
@@ -321,7 +349,8 @@ function buildIntentSystemPrompt(
     context?.txHash
       ? `Current page transaction hash context: ${context.txHash}`
       : "",
-    "If the user asks about the latest block/ledger, current ledger, network status/congestion, or Stellar transaction fees without needing an address, return intent='network_pulse'.",
+    "If the user asks for a specific ledger/block number (e.g. 'Show ledger 65840099') or what happened / transactions inside the latest ledger, return intent='ledger_details' with optional ledgerSequence.",
+    "If the user asks about the latest block/ledger number, network status/congestion, or Stellar transaction fees without needing an address, return intent='network_pulse'.",
     "If the user asks about a wallet without providing an address and there is no address context, return intent='ambiguous' with clarification_needed.",
     "Return ONLY valid JSON.",
   ]

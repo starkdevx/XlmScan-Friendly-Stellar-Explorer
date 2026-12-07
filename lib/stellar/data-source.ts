@@ -7,6 +7,7 @@ import type {
   CanonicalTransaction,
   CoverageInfo,
   DecodedEvent,
+  LedgerBreakdownResult,
   NetworkPulseResult,
   ProviderHealth,
   StellarProvider,
@@ -234,4 +235,26 @@ export async function fetchNetworkPulse(
   throw lastError instanceof Error
     ? lastError
     : new Error("Failed to fetch latest ledger and fee stats");
+}
+
+export async function fetchLedgerBreakdown(
+  network: StellarNetwork,
+  sequence?: number,
+  limit = 10
+): Promise<LedgerBreakdownResult> {
+  const providers = getConfiguredProviders(network);
+  let lastError: unknown;
+
+  for (const provider of providers) {
+    if (!provider.getLedgerBreakdown) continue;
+    try {
+      return await provider.getLedgerBreakdown(network, sequence, limit);
+    } catch (err) {
+      lastError = err;
+    }
+  }
+
+  throw lastError instanceof Error
+    ? lastError
+    : new Error("Failed to fetch ledger breakdown");
 }
