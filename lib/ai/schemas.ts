@@ -1,11 +1,16 @@
 import { z } from "zod";
-import type { CoverageInfo, TransferRecord } from "../stellar/providers/types";
+import type {
+  CoverageInfo,
+  NetworkPulseResult,
+  TransferRecord,
+} from "../stellar/providers/types";
 
 export const IntentTypeSchema = z.enum([
   "account_transfers",
   "account_balances",
   "transaction_details",
   "contract_events",
+  "network_pulse",
   "ambiguous",
 ]);
 
@@ -82,6 +87,7 @@ export interface NaturalLanguageQueryResult {
       }>;
     };
     balances?: Array<{ code: string; balance: string; issuer?: string }>;
+    networkPulse?: NetworkPulseResult;
   };
   coverage: CoverageInfo;
   cached: boolean;

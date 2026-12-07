@@ -221,6 +221,20 @@ export function parseIntentDeterministic(
   }
 
   if (
+    !address &&
+    !txHash &&
+    /\b(?:latest|current|last|newest|recent)\s+(?:block|ledger)\b|\b(?:network\s+(?:pulse|status|health|load|congestion)|gas\s+fees?|fee\s+stats?|fees?\s+(?:high|low|normal|right\s+now)|stellar\s+fees?)\b/.test(
+      lower
+    )
+  ) {
+    return ParsedIntentSchema.parse({
+      intent: "network_pulse",
+      direction: "all",
+      aggregation: "list",
+    });
+  }
+
+  if (
     /\b(?:balance|balances|hold|holds|holding|have|has|how much.*in this wallet)\b/.test(
       lower
     ) &&
@@ -289,7 +303,7 @@ function buildIntentSystemPrompt(
     "Extract structured JSON matching this exact schema:",
     JSON.stringify({
       intent:
-        "account_transfers | account_balances | transaction_details | contract_events | ambiguous",
+        "account_transfers | account_balances | transaction_details | contract_events | network_pulse | ambiguous",
       address: "optional G... Stellar account",
       txHash: "optional 64-char hex transaction hash",
       contractId: "optional C... contract ID",
@@ -307,6 +321,7 @@ function buildIntentSystemPrompt(
     context?.txHash
       ? `Current page transaction hash context: ${context.txHash}`
       : "",
+    "If the user asks about the latest block/ledger, current ledger, network status/congestion, or Stellar transaction fees without needing an address, return intent='network_pulse'.",
     "If the user asks about a wallet without providing an address and there is no address context, return intent='ambiguous' with clarification_needed.",
     "Return ONLY valid JSON.",
   ]

@@ -6,6 +6,7 @@ import {
   fetchAccountBalances,
   fetchAccountTransfers,
   fetchContractEvents,
+  fetchNetworkPulse,
   fetchTransaction,
 } from "../stellar/data-source";
 import { humanizeTransaction } from "../stellar/humanizer";
@@ -61,6 +62,22 @@ export async function executeNaturalLanguageQuery(
         provider: "cache",
         method: "intent_parser",
       },
+      cached: false,
+    };
+  }
+
+  if (intent.intent === "network_pulse") {
+    const pulse = await fetchNetworkPulse(network);
+    const totalTxs = pulse.successfulTxCount + pulse.failedTxCount;
+    return {
+      question,
+      network,
+      parsedIntent: intent,
+      headline: `Ledger #${pulse.sequence.toLocaleString("en-US")}`,
+      subheadline: `${pulse.feeStatus} Fees · Base ${pulse.baseFeeXlm} XLM · Protocol v${pulse.protocolVersion}`,
+      answer: `Latest Stellar ${network} ledger #${pulse.sequence.toLocaleString("en-US")} closed with ${totalTxs} transaction(s) and ${pulse.operationCount} operation(s). Network fees are ${pulse.feeStatus.toLowerCase()} with a median fee of ${pulse.medianFeeXlm} XLM.`,
+      evidence: { networkPulse: pulse },
+      coverage: pulse.coverage,
       cached: false,
     };
   }

@@ -7,6 +7,7 @@ import type {
   CanonicalTransaction,
   CoverageInfo,
   DecodedEvent,
+  NetworkPulseResult,
   ProviderHealth,
   StellarProvider,
   TransferRecord,
@@ -213,4 +214,24 @@ export async function fetchContractEvents(
   throw lastError instanceof Error
     ? lastError
     : new Error("Failed to fetch contract events");
+}
+
+export async function fetchNetworkPulse(
+  network: StellarNetwork
+): Promise<NetworkPulseResult> {
+  const providers = getConfiguredProviders(network);
+  let lastError: unknown;
+
+  for (const provider of providers) {
+    if (!provider.getNetworkPulse) continue;
+    try {
+      return await provider.getNetworkPulse(network);
+    } catch (err) {
+      lastError = err;
+    }
+  }
+
+  throw lastError instanceof Error
+    ? lastError
+    : new Error("Failed to fetch latest ledger and fee stats");
 }
