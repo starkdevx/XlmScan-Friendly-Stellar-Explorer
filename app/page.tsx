@@ -4,7 +4,7 @@ import { useState } from "react";
 import {
   Sparkles,
   ArrowRight,
-  ShieldCheck,
+  Activity,
   Zap,
   Coins,
   FileText,
@@ -43,27 +43,30 @@ const SAMPLE_PROMPTS = [
 const CAPABILITIES = [
   {
     icon: FileText,
-    title: "Plain-English Decoders",
-    desc: "Translates raw Stellar XDR, operations, and SEP-41 Soroban events into human-readable sentences without blockchain jargon.",
-    badge: "Deterministic",
-    gradient: "from-blue-500/10 to-indigo-500/10 dark:from-blue-500/20 dark:to-indigo-500/20",
-    iconColor: "text-blue-600 dark:text-blue-400",
+    title: "Plain-English Transactions",
+    desc: "Turn raw operations and Soroban calls into clear summaries.",
+    badge: "Tx & XDR",
+    prompt: "What happened in the latest ledger?",
+    topBar: "from-indigo-400 via-blue-500 to-cyan-400",
+    iconBg: "from-indigo-500/20 to-cyan-500/20 text-cyan-300 ring-cyan-400/25",
   },
   {
     icon: Coins,
-    title: "Smart Wallet Timelines",
-    desc: "Inspect XLM, classic asset trustlines, and Soroban token balances with counterparty-grouped activity and ledger timestamps.",
-    badge: "Real-time",
-    gradient: "from-cyan-500/10 to-teal-500/10 dark:from-cyan-500/20 dark:to-teal-500/20",
-    iconColor: "text-cyan-600 dark:text-cyan-400",
+    title: "Wallet & Token Rows",
+    desc: "Inspect XLM, classic assets, and transfers in a clean table.",
+    badge: "Balances",
+    prompt: "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+    topBar: "from-cyan-400 via-teal-400 to-emerald-400",
+    iconBg: "from-cyan-500/20 to-emerald-500/20 text-emerald-300 ring-emerald-400/25",
   },
   {
-    icon: ShieldCheck,
-    title: "Zero-Hallucination AI",
-    desc: "AI only extracts the structured intent. All balances, sums, counts, and transaction statuses are computed strictly from on-chain facts.",
-    badge: "Verified Data",
-    gradient: "from-indigo-500/10 to-purple-500/10 dark:from-indigo-500/20 dark:to-purple-500/20",
-    iconColor: "text-indigo-600 dark:text-indigo-400",
+    icon: Activity,
+    title: "Live Ledgers & Fees",
+    desc: "Check the latest block, ledger transactions, and fee levels.",
+    badge: "Real-time",
+    prompt: "What is the latest ledger and current Stellar fee?",
+    topBar: "from-purple-400 via-fuchsia-500 to-cyan-400",
+    iconBg: "from-purple-500/20 to-fuchsia-500/20 text-purple-300 ring-purple-400/25",
   },
 ];
 
@@ -224,43 +227,50 @@ export default function HomePage() {
 
       {/* Feature Capabilities Grid */}
       {!queryResult && !contractNotice && (
-        <div className="mt-16 sm:mt-20">
-          <div className="mb-6 flex items-center justify-between border-b border-zinc-200/80 pb-3 dark:border-zinc-800/80">
-            <div className="text-xs font-bold uppercase tracking-wider text-zinc-500">
-              Explorer Capabilities
-            </div>
-            <div className="text-xs text-zinc-400">
-              Powered by Alchemy, QuickNode & Stellar RPC
-            </div>
+        <div className="mt-14 sm:mt-16">
+          <div className="mb-4 flex items-center justify-between px-1">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              What You Can Explore
+            </span>
+            <span className="text-[11px] text-slate-500">
+              Click any card to try
+            </span>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-3.5 sm:grid-cols-3">
             {CAPABILITIES.map((cap) => {
               const Icon = cap.icon;
               return (
-                <div
+                <button
                   key={cap.title}
-                  className="group relative rounded-2xl border border-zinc-200/80 bg-white/70 p-5 shadow-2xs backdrop-blur-sm transition-all duration-200 hover:-translate-y-1 hover:border-indigo-300 hover:shadow-md hover:shadow-indigo-500/5 dark:border-zinc-800 dark:bg-zinc-900/60 dark:hover:border-indigo-800"
+                  type="button"
+                  onClick={() => setSeedInput(cap.prompt)}
+                  className="group relative overflow-hidden rounded-2xl border border-white/10 bg-[#0d1324]/85 p-4 text-left shadow-lg shadow-black/25 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-cyan-400/40 hover:bg-[#10182e]/95 hover:shadow-cyan-500/10"
                 >
                   <div
-                    className={`inline-flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br ${cap.gradient} ${cap.iconColor} mb-4 ring-1 ring-black/5 dark:ring-white/10`}
-                  >
-                    <Icon className="h-5 w-5" />
-                  </div>
+                    className={`pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r opacity-70 transition-opacity group-hover:opacity-100 ${cap.topBar}`}
+                  />
 
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
-                      {cap.title}
-                    </h3>
-                    <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
+                  <div className="flex items-center justify-between gap-2">
+                    <div
+                      className={`inline-flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br ring-1 ${cap.iconBg}`}
+                    >
+                      <Icon className="h-4 w-4" />
+                    </div>
+                    <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-300">
                       {cap.badge}
                     </span>
                   </div>
 
-                  <p className="mt-2 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+                  <h3 className="mt-3.5 flex items-center justify-between font-heading text-sm font-bold text-white">
+                    <span>{cap.title}</span>
+                    <ArrowRight className="h-3.5 w-3.5 -translate-x-1 text-cyan-400 opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100" />
+                  </h3>
+
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
                     {cap.desc}
                   </p>
-                </div>
+                </button>
               );
             })}
           </div>
