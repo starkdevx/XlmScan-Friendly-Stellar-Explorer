@@ -1,5 +1,6 @@
 import { decodeContractEventFromXdr } from "../event-decoder";
 import { decodeTransactionFromXdr } from "../transaction-decoder";
+import { stroopsToXlm } from "../utils/format";
 import type { StellarNetwork } from "../validation";
 import type {
   AccountBalance,
@@ -9,6 +10,7 @@ import type {
   CanonicalTransaction,
   CoverageInfo,
   DecodedEvent,
+  NetworkPulseResult,
   ProviderHealth,
   StellarProvider,
   TransferRecord,
@@ -421,6 +423,84 @@ export class QuickNodeProvider implements StellarProvider {
         oldestLedger: health.oldestLedger,
         latestLedger: res.latestLedger ?? health.latestLedger,
         ledgerRetentionWindow: health.ledgerRetentionWindow,
+      },
+    };
+  }
+
+  async getNetworkPulse(network: StellarNetwork): Promise<NetworkPulseResult> {
+    const horizonUrl = this.getHorizonUrl(network);
+    if (!horizonUrl) {
+      throw new Error(`${this.name} Horizon URL not configured`);
+    }
+
+    const [ledgersRes, feeStatsRes] = await Promise.all([
+      fetchJsonWithTimeout<{
+        _embedded?: { records?: Array<Record<string, unknown>> };
+      }>(`${horizonUrl}/ledgers?order=desc&limit=1`),
+      fetchJsonWithTimeout<{
+        last_ledger_base_fee?: string;
+        ledger_capacity_usage?: string;
+        fee_charged?: { p50?: string; p90?: string; mode?: string };
+      }>(`${horizonUrl}/fee_stats`),
+    ]);
+
+    const latest = ledgersRes._embedded?.records?.[0];
+    if (!latest) {
+      throw new Error("No latest ledger returned from Horizon");
+    }
+
+    const sequence = Number(latest.sequence ?? 0);
+    const closedAt = String(latest.closed_at ?? new Date().toISOString());
+    const successfulTxCount = Number(latest.successful_transaction_count ?? 0);
+    const failedTxCount = Number(latest.failed_transaction_count ?? 0);
+    const operationCount = Number(latest.operation_count ?? 0);
+    const protocolVersion = Number(latest.protocol_version ?? 0);
+
+    const baseFeeStroops = String(
+      feeStatsRes.last_ledger_base_fee ?? latest.base_fee_in_stroops ?? "100"
+    );
+    const medianFeeStroops = String(
+      feeStatsRes.fee_charged?.p50 ?? feeStatsRes.fee_charged?.mode ?? baseFeeStroops
+    );
+    const p90FeeStroops = String(
+      feeStatsRes.fee_charged?.p90 ?? medianFeeStroops
+    );
+    const ledgerCapacityUsage = Math.min(
+      Math.max(Number(feeStatsRes.ledger_capacity_usage ?? 0), 0),
+      1
+    );
+
+    const baseNum = Number(baseFeeStroops) || 100;
+    const medianNum = Number(medianFeeStroops) || baseNum;
+    const feeStatus: NetworkPulseResult["feeStatus"] =
+      medianNum > baseNum * 2 || ledgerCapacityUsage >= 0.85
+        ? "Surge"
+        : medianNum > baseNum || ledgerCapacityUsage >= 0.6
+        ? "Elevated"
+        : "Normal";
+
+    return {
+      network,
+      sequence,
+      closedAt,
+      successfulTxCount,
+      failedTxCount,
+      operationCount,
+      protocolVersion,
+      baseFeeStroops,
+      baseFeeXlm: stroopsToXlm(baseFeeStroops),
+      medianFeeStroops,
+      medianFeeXlm: stroopsToXlm(medianFeeStroops),
+      p90FeeStroops,
+      p90FeeXlm: stroopsToXlm(p90FeeStroops),
+      ledgerCapacityUsage,
+      feeStatus,
+      fetchedAt: new Date().toISOString(),
+      coverage: {
+        provider: this.name,
+        method: "horizon/ledgers+fee_stats",
+        latestLedger: sequence,
+        note: "Live snapshot from Stellar Horizon latest ledger and fee stats.",
       },
     };
   }

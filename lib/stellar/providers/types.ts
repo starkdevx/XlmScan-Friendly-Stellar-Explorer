@@ -169,6 +169,26 @@ export interface HumanizedTransaction {
   humanizerVersion: number;
 }
 
+export interface NetworkPulseResult {
+  network: StellarNetwork;
+  sequence: number;
+  closedAt: string;
+  successfulTxCount: number;
+  failedTxCount: number;
+  operationCount: number;
+  protocolVersion: number;
+  baseFeeStroops: string;
+  baseFeeXlm: string;
+  medianFeeStroops: string;
+  medianFeeXlm: string;
+  p90FeeStroops: string;
+  p90FeeXlm: string;
+  ledgerCapacityUsage: number;
+  feeStatus: "Normal" | "Elevated" | "Surge";
+  fetchedAt: string;
+  coverage: CoverageInfo;
+}
+
 export interface ProviderHealth {
   provider: ProviderName;
   available: boolean;
@@ -205,4 +225,5 @@ export interface StellarProvider {
     contractId: string,
     options?: { startLedger?: number; limit?: number }
   ): Promise<{ events: DecodedEvent[]; coverage: CoverageInfo }>;
+  getNetworkPulse?(network: StellarNetwork): Promise<NetworkPulseResult>;
 }

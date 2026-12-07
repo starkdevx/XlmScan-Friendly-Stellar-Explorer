@@ -108,4 +108,20 @@ describe("Natural-language intent parser", () => {
       "gemini",
     ]);
   });
+
+  it("parses latest ledger and fee queries as network_pulse without an address", () => {
+    const ledgerIntent = parseIntentDeterministic(
+      "tell me about latest block mined in stellar chain",
+      undefined,
+      fixedNow
+    );
+    expect(ledgerIntent.intent).toBe("network_pulse");
+
+    const feeIntent = parseIntentDeterministic(
+      "Are Stellar fees high right now?",
+      undefined,
+      fixedNow
+    );
+    expect(feeIntent.intent).toBe("network_pulse");
+  });
 });

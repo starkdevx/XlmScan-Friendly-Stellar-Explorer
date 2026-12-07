@@ -21,6 +21,8 @@ import {
   Check,
   Cpu,
   MessageSquareText,
+  Activity,
+  Gauge,
 } from "lucide-react";
 import type { NaturalLanguageQueryResult } from "@/lib/ai/schemas";
 import {
@@ -71,6 +73,13 @@ function getIntentMeta(result: NaturalLanguageQueryResult) {
         badgeClass: "border-purple-400/30 bg-purple-500/10 text-purple-300",
         topBar: "from-purple-400 via-fuchsia-500 to-cyan-500",
       };
+    case "network_pulse":
+      return {
+        label: "Live Network Pulse",
+        icon: Activity,
+        badgeClass: "border-emerald-400/30 bg-emerald-500/10 text-emerald-300",
+        topBar: "from-emerald-400 via-teal-400 to-cyan-500",
+      };
     default:
       return {
         label: "Transfer Activity",
@@ -89,6 +98,7 @@ export function NaturalLanguageResult({ result }: NaturalLanguageResultProps) {
   const meta = getIntentMeta(result);
   const IntentIcon = meta.icon;
   const txSummary = result.evidence.transactionSummary;
+  const pulse = result.evidence.networkPulse;
   const transfers = result.evidence.transfers ?? [];
   const hasMoreTransfers = transfers.length > INITIAL_TRANSFER_COUNT;
   const visibleTransfers =
@@ -189,6 +199,139 @@ export function NaturalLanguageResult({ result }: NaturalLanguageResultProps) {
             {result.answer}
           </p>
         </div>
+
+        {/* Live Network Pulse & Fee Gauge */}
+        {pulse && (
+          <div className="mt-5 space-y-4">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+                <div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  <Layers className="h-3 w-3" />
+                  <span>Latest Ledger</span>
+                </div>
+                <div className="mt-1 font-heading text-sm font-bold text-white tabular-nums">
+                  #{pulse.sequence.toLocaleString("en-US")}
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+                <div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  <Clock className="h-3 w-3" />
+                  <span>Closed At</span>
+                </div>
+                <div className="mt-1 text-xs font-semibold text-slate-200">
+                  {formatDateTime(pulse.closedAt)}
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  Transactions
+                </div>
+                <div className="mt-1 font-heading text-sm font-bold text-white tabular-nums">
+                  {pulse.successfulTxCount} ok
+                  {pulse.failedTxCount > 0 && (
+                    <span className="ml-1.5 text-xs font-medium text-rose-300">
+                      · {pulse.failedTxCount} failed
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  Ops & Protocol
+                </div>
+                <div className="mt-1 font-heading text-sm font-bold text-white tabular-nums">
+                  {pulse.operationCount} ops{" "}
+                  <span className="text-xs font-medium text-cyan-300">
+                    · v{pulse.protocolVersion}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Fee Gauge Card */}
+            <div className="rounded-2xl border border-white/10 bg-[#080c18]/80 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-semibold text-white">
+                  <Gauge className="h-4 w-4 text-cyan-400" />
+                  <span>Network Fee Gauge</span>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] text-slate-400">
+                    Ledger capacity: {Math.round(pulse.ledgerCapacityUsage * 100)}%
+                  </span>
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                      pulse.feeStatus === "Surge"
+                        ? "bg-rose-500/15 text-rose-300 ring-1 ring-rose-400/30"
+                        : pulse.feeStatus === "Elevated"
+                        ? "bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/30"
+                        : "bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30"
+                    }`}
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        pulse.feeStatus === "Surge"
+                          ? "bg-rose-400"
+                          : pulse.feeStatus === "Elevated"
+                          ? "bg-amber-400"
+                          : "bg-emerald-400"
+                      }`}
+                    />
+                    {pulse.feeStatus}
+                  </span>
+                </div>
+              </div>
+
+              {/* Capacity Bar */}
+              <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-white/10">
+                <div
+                  className={`h-full rounded-full transition-all duration-500 ${
+                    pulse.feeStatus === "Surge"
+                      ? "bg-gradient-to-r from-amber-400 to-rose-500"
+                      : pulse.feeStatus === "Elevated"
+                      ? "bg-gradient-to-r from-cyan-400 to-amber-400"
+                      : "bg-gradient-to-r from-emerald-400 to-cyan-400"
+                  }`}
+                  style={{
+                    width: `${Math.max(6, Math.round(pulse.ledgerCapacityUsage * 100))}%`,
+                  }}
+                />
+              </div>
+
+              {/* Fee Tiers */}
+              <div className="mt-3.5 grid grid-cols-3 gap-2 text-center sm:text-left">
+                <div className="rounded-xl bg-white/[0.03] px-3 py-2">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                    Base Fee
+                  </div>
+                  <div className="mt-0.5 font-mono text-xs font-semibold text-white">
+                    {pulse.baseFeeXlm} XLM
+                  </div>
+                </div>
+                <div className="rounded-xl bg-white/[0.03] px-3 py-2">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                    Median Fee
+                  </div>
+                  <div className="mt-0.5 font-mono text-xs font-semibold text-cyan-300">
+                    {pulse.medianFeeXlm} XLM
+                  </div>
+                </div>
+                <div className="rounded-xl bg-white/[0.03] px-3 py-2">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                    90th Percentile
+                  </div>
+                  <div className="mt-0.5 font-mono text-xs font-semibold text-slate-200">
+                    {pulse.p90FeeXlm} XLM
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Rich Transaction Details Section */}
         {txSummary && (
@@ -421,6 +564,9 @@ export function NaturalLanguageResult({ result }: NaturalLanguageResultProps) {
               </li>
               <li>
                 • A Soroban contract ID (<code className="font-mono text-purple-300">C...</code>) to inspect recent contract events
+              </li>
+              <li>
+                • Or ask <code className="font-mono text-emerald-300">&quot;What&apos;s the latest ledger?&quot;</code> or <code className="font-mono text-emerald-300">&quot;Are Stellar fees high right now?&quot;</code>
               </li>
             </ul>
           </div>
