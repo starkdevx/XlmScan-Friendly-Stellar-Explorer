@@ -7,14 +7,41 @@ Ask questions about Stellar in plain natural language and get clear, human-reada
 - **Ask Stellar in Natural Language**: Query the blockchain in everyday English without knowing Stellar RPC or XDR:
   - *"How much USDC did `G...` receive this week?"*
   - *"Show the last 5 outgoing XLM transfers for `G...`"*
-  - *"What is the latest ledger and are Stellar fees high right now?"*
+  - *"How is Stellar network health right now?"* or *"Are Stellar fees high?"*
   - *"Show ledger 65840099"* or *"What happened in the latest ledger?"*
   - *"Explain transaction `<64-char-hash>`"*
   - *"Show recent events for contract `C...`"*
-- **Wallets & Token Balances (`G...`)**: Paginated token table (XLM, classic assets, Soroban tokens) with 2-decimal rounding, zero-balance filtering, copyable issuers, and transfer history.
+- **Wallets & Token Balances (`G...`)**: Paginated token table (XLM, classic assets, Soroban tokens) with instant built-in token icons (`lib/stellar/token-icons.ts`), 2-decimal rounding, zero-balance filtering, copyable issuers, and transfer history.
 - **Plain-English Transactions (`64-char hash`)**: Human-readable summaries, status/fee/ledger stats, decoded memos, token movements, and operation-by-operation timelines.
-- **Live Network Pulse & Fees**: Latest ledger sequence, close time, tx/op counts, protocol version, and a real-time **Normal / Elevated / Surge** fee gauge.
+- **Network Health & Fees**: Live health status, average ledger finality time, `tx/s` & `ops/s` throughput, protocol version, base reserve, total XLM supply, and a **Normal / Elevated / Surge** fee gauge.
 - **Ledger Breakdown**: Ledger summary strip paired with a clickable table of transactions inside that ledger.
+
+## Screenshots
+
+### 1. Stellar network health & fees (Network)
+Live Stellar network health, finality speed, `tx/s`, protocol version, and real-time fee gauge.
+
+![Stellar network health & fees](docs/screenshots/network-health.png)
+
+### 2. What did this wallet receive this week? (Query)
+Natural-language query response showing incoming asset totals and supporting transfers.
+
+![What did this wallet receive this week?](docs/screenshots/wallet-query.png)
+
+### 3. Explain a sample transaction (Tx)
+Plain-English transaction breakdown with status, ledger, fee, token movements, and operations.
+
+![Explain a sample transaction](docs/screenshots/transaction-explain.png)
+
+### 4. Check Circle USDC Issuer (Wallet)
+Wallet overview featuring a paginated, icon-rich token balance table and activity feed.
+
+![Check Circle USDC Issuer](docs/screenshots/wallet-overview.png)
+
+### 5. Latest block breakdown (Ledger)
+Ledger summary strip paired with a clickable row table of transactions inside the ledger.
+
+![Latest block breakdown](docs/screenshots/ledger-breakdown.png)
 
 ## Architecture
 

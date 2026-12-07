@@ -11,6 +11,7 @@ import {
   Search,
   ArrowLeft,
   X,
+  Layers,
 } from "lucide-react";
 import type { NaturalLanguageQueryResult } from "@/lib/ai/schemas";
 import { NaturalLanguageResult } from "@/components/NaturalLanguageResult";
@@ -19,10 +20,10 @@ import { useNetwork } from "@/components/NetworkContext";
 
 const SAMPLE_PROMPTS = [
   {
-    icon: Coins,
-    label: "Check Circle USDC Issuer",
-    value: "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
-    tag: "Wallet",
+    icon: Activity,
+    label: "Stellar network health & fees",
+    value: "How is Stellar network health right now?",
+    tag: "Network",
   },
   {
     icon: Sparkles,
@@ -32,11 +33,30 @@ const SAMPLE_PROMPTS = [
     tag: "Query",
   },
   {
+    icon: FileText,
+    label: "Explain a sample transaction",
+    value:
+      "Explain transaction 2f7d7912d1dda5d97d69e81f54afb2462864b1e66d728c5ea608538f2ee688a6",
+    tag: "Tx",
+  },
+  {
+    icon: Coins,
+    label: "Check Circle USDC Issuer",
+    value: "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+    tag: "Wallet",
+  },
+  {
     icon: Zap,
     label: "Show recent XLM transfers",
     value:
       "Show the last 5 XLM transfers for GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
     tag: "Transfers",
+  },
+  {
+    icon: Layers,
+    label: "Latest block breakdown",
+    value: "What happened in the latest ledger?",
+    tag: "Ledger",
   },
 ];
 
