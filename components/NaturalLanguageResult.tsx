@@ -80,6 +80,13 @@ function getIntentMeta(result: NaturalLanguageQueryResult) {
         badgeClass: "border-emerald-400/30 bg-emerald-500/10 text-emerald-300",
         topBar: "from-emerald-400 via-teal-400 to-cyan-500",
       };
+    case "ledger_details":
+      return {
+        label: "Ledger Breakdown",
+        icon: Layers,
+        badgeClass: "border-cyan-400/30 bg-cyan-500/10 text-cyan-300",
+        topBar: "from-cyan-400 via-indigo-500 to-violet-500",
+      };
     default:
       return {
         label: "Transfer Activity",
@@ -99,6 +106,7 @@ export function NaturalLanguageResult({ result }: NaturalLanguageResultProps) {
   const IntentIcon = meta.icon;
   const txSummary = result.evidence.transactionSummary;
   const pulse = result.evidence.networkPulse;
+  const ledger = result.evidence.ledgerBreakdown;
   const transfers = result.evidence.transfers ?? [];
   const hasMoreTransfers = transfers.length > INITIAL_TRANSFER_COUNT;
   const visibleTransfers =
@@ -199,6 +207,58 @@ export function NaturalLanguageResult({ result }: NaturalLanguageResultProps) {
             {result.answer}
           </p>
         </div>
+
+        {/* Ledger Summary Strip (when ledgerBreakdown is present) */}
+        {ledger && (
+          <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+              <div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                <Layers className="h-3 w-3" />
+                <span>Ledger</span>
+              </div>
+              <div className="mt-1 font-heading text-sm font-bold text-white tabular-nums">
+                #{ledger.sequence.toLocaleString("en-US")}
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+              <div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                <Clock className="h-3 w-3" />
+                <span>Closed At</span>
+              </div>
+              <div className="mt-1 text-xs font-semibold text-slate-200">
+                {formatDateTime(ledger.closedAt)}
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                Transactions
+              </div>
+              <div className="mt-1 font-heading text-sm font-bold text-white tabular-nums">
+                {ledger.successfulTxCount} ok
+                {ledger.failedTxCount > 0 && (
+                  <span className="ml-1.5 text-xs font-medium text-rose-300">
+                    · {ledger.failedTxCount} failed
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+              <div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                <Fuel className="h-3 w-3" />
+                <span>Ops & Base Fee</span>
+              </div>
+              <div className="mt-1 font-heading text-sm font-bold text-white tabular-nums">
+                {ledger.operationCount} ops{" "}
+                <span className="text-xs font-medium text-cyan-300">
+                  · {ledger.baseFeeXlm} XLM
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Live Network Pulse & Fee Gauge */}
         {pulse && (
@@ -572,6 +632,93 @@ export function NaturalLanguageResult({ result }: NaturalLanguageResultProps) {
           </div>
         )}
       </div>
+
+      {/* Ledger Transactions Row Table */}
+      {ledger && (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="font-heading text-xs font-bold uppercase tracking-wider text-slate-300">
+              Transactions in Ledger #{ledger.sequence.toLocaleString("en-US")} (
+              {ledger.transactions.length})
+            </h3>
+          </div>
+
+          {ledger.transactions.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-white/15 bg-[#0b101d]/60 p-8 text-center text-sm text-slate-400">
+              No transactions were included in this ledger.
+            </div>
+          ) : (
+            <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0b101d]/95 shadow-2xl shadow-black/40 backdrop-blur-md">
+              <div className="grid grid-cols-12 items-center border-b border-white/10 bg-white/[0.02] px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                <div className="col-span-5 sm:col-span-4">Transaction</div>
+                <div className="hidden sm:block sm:col-span-3">Initiator</div>
+                <div className="col-span-2 text-center">Ops</div>
+                <div className="hidden md:block md:col-span-2 text-right">Fee</div>
+                <div className="col-span-5 text-right sm:col-span-3 md:col-span-1">Status</div>
+              </div>
+
+              <div className="divide-y divide-white/[0.06]">
+                {ledger.transactions.map((tx) => (
+                  <div
+                    key={tx.hash}
+                    className="grid grid-cols-12 items-center px-4 py-3 transition-colors hover:bg-white/[0.03]"
+                  >
+                    <div className="col-span-5 flex items-center gap-2 min-w-0 sm:col-span-4">
+                      <Link
+                        href={`/transaction/${tx.hash}?network=${result.network}`}
+                        className="truncate font-mono text-xs font-semibold text-cyan-300 transition hover:text-cyan-200 hover:underline"
+                      >
+                        {shortenAddress(tx.hash, 6)}
+                      </Link>
+                      {tx.memo && (
+                        <span
+                          className="hidden lg:inline-block truncate max-w-[110px] rounded bg-amber-500/10 px-1.5 py-0.5 font-mono text-[10px] text-amber-200"
+                          title={`${tx.memo.type}: ${tx.memo.value}`}
+                        >
+                          {tx.memo.value}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="hidden sm:block sm:col-span-3 min-w-0">
+                      <Link
+                        href={`/account/${tx.sourceAccount}?network=${result.network}`}
+                        className="font-mono text-xs text-slate-300 transition hover:text-cyan-300 hover:underline"
+                      >
+                        {shortenAddress(tx.sourceAccount, 4)}
+                      </Link>
+                    </div>
+
+                    <div className="col-span-2 text-center">
+                      <span className="inline-flex rounded-md bg-white/5 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-200">
+                        {tx.operationCount}
+                      </span>
+                    </div>
+
+                    <div className="hidden md:block md:col-span-2 text-right font-mono text-xs text-slate-300 tabular-nums">
+                      {tx.feeChargedXlm} XLM
+                    </div>
+
+                    <div className="col-span-5 flex justify-end sm:col-span-3 md:col-span-1">
+                      {tx.successful ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                          <CheckCircle2 className="h-3 w-3" />
+                          <span className="md:hidden">OK</span>
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/10 px-2 py-0.5 text-[10px] font-semibold text-rose-300">
+                          <XCircle className="h-3 w-3" />
+                          <span className="md:hidden">Fail</span>
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Token Balances Section */}
       {result.evidence.balances && result.evidence.balances.length > 0 && (

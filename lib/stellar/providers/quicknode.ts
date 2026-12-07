@@ -10,6 +10,8 @@ import type {
   CanonicalTransaction,
   CoverageInfo,
   DecodedEvent,
+  LedgerBreakdownResult,
+  LedgerTransactionSummary,
   NetworkPulseResult,
   ProviderHealth,
   StellarProvider,
@@ -501,6 +503,81 @@ export class QuickNodeProvider implements StellarProvider {
         method: "horizon/ledgers+fee_stats",
         latestLedger: sequence,
         note: "Live snapshot from Stellar Horizon latest ledger and fee stats.",
+      },
+    };
+  }
+
+  async getLedgerBreakdown(
+    network: StellarNetwork,
+    sequence?: number,
+    limit = 10
+  ): Promise<LedgerBreakdownResult> {
+    const horizonUrl = this.getHorizonUrl(network);
+    if (!horizonUrl) {
+      throw new Error(`${this.name} Horizon URL not configured`);
+    }
+
+    let ledgerRecord: Record<string, unknown> | undefined;
+    let targetSeq = sequence;
+
+    if (targetSeq != null) {
+      ledgerRecord = await fetchJsonWithTimeout<Record<string, unknown>>(
+        `${horizonUrl}/ledgers/${targetSeq}`
+      );
+    } else {
+      const latestRes = await fetchJsonWithTimeout<{
+        _embedded?: { records?: Array<Record<string, unknown>> };
+      }>(`${horizonUrl}/ledgers?order=desc&limit=1`);
+      ledgerRecord = latestRes._embedded?.records?.[0];
+      if (!ledgerRecord) {
+        throw new Error("No latest ledger returned from Horizon");
+      }
+      targetSeq = Number(ledgerRecord.sequence ?? 0);
+    }
+
+    const txRes = await fetchJsonWithTimeout<{
+      _embedded?: { records?: Array<Record<string, unknown>> };
+    }>(`${horizonUrl}/ledgers/${targetSeq}/transactions?limit=${limit}&order=asc`);
+
+    const transactions: LedgerTransactionSummary[] = (
+      txRes._embedded?.records ?? []
+    ).map((tx) => {
+      const memoType = String(tx.memo_type ?? "none");
+      const memoVal = tx.memo != null ? String(tx.memo) : "";
+      return {
+        hash: String(tx.hash ?? ""),
+        successful: tx.successful !== false,
+        sourceAccount: String(tx.source_account ?? ""),
+        operationCount: Number(tx.operation_count ?? 0),
+        feeChargedXlm: stroopsToXlm(String(tx.fee_charged ?? "0")),
+        memo:
+          memoType !== "none" && memoVal
+            ? { type: memoType, value: memoVal }
+            : undefined,
+        createdAt: String(tx.created_at ?? ledgerRecord?.closed_at ?? ""),
+      };
+    });
+
+    return {
+      network,
+      sequence: Number(ledgerRecord.sequence ?? targetSeq),
+      closedAt: String(ledgerRecord.closed_at ?? new Date().toISOString()),
+      successfulTxCount: Number(ledgerRecord.successful_transaction_count ?? 0),
+      failedTxCount: Number(ledgerRecord.failed_transaction_count ?? 0),
+      operationCount: Number(ledgerRecord.operation_count ?? 0),
+      txSetOperationCount: Number(
+        ledgerRecord.tx_set_operation_count ?? ledgerRecord.operation_count ?? 0
+      ),
+      protocolVersion: Number(ledgerRecord.protocol_version ?? 0),
+      baseFeeXlm: stroopsToXlm(String(ledgerRecord.base_fee_in_stroops ?? "100")),
+      feePoolXlm: String(ledgerRecord.fee_pool ?? "0"),
+      transactions,
+      fetchedAt: new Date().toISOString(),
+      coverage: {
+        provider: this.name,
+        method: `horizon/ledgers/${targetSeq}/transactions`,
+        latestLedger: Number(ledgerRecord.sequence ?? targetSeq),
+        note: `Showing up to ${limit} transaction(s) in ledger #${targetSeq}.`,
       },
     };
   }

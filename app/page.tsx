@@ -9,6 +9,8 @@ import {
   Coins,
   FileText,
   Search,
+  ArrowLeft,
+  X,
 } from "lucide-react";
 import type { NaturalLanguageQueryResult } from "@/lib/ai/schemas";
 import { NaturalLanguageResult } from "@/components/NaturalLanguageResult";
@@ -74,40 +76,81 @@ export default function HomePage() {
     contractId: string;
   } | null>(null);
   const [seedInput, setSeedInput] = useState("");
+  const hasActiveResult = Boolean(queryResult || contractNotice);
+
+  function handleResetToHome() {
+    setQueryResult(null);
+    setContractNotice(null);
+    setSeedInput("");
+  }
 
   return (
-    <div className="relative mx-auto max-w-5xl py-4 sm:py-4">
+    <div
+      className={`relative mx-auto max-w-5xl transition-all duration-200 ${
+        hasActiveResult ? "py-2" : "py-4 sm:py-4"
+      }`}
+    >
       {/* Ambient background glow */}
-      <div className="border border-yellow-400 pointer-events-none absolute -top-20 left-1/2 -z-10 h-80 w-[620px] -translate-x-1/2 rounded-full bg-gradient-to-tr from-indigo-500/25 via-cyan-400/20 to-purple-500/25 blur-3xl opacity-75 dark:opacity-40" />
+      <div className="pointer-events-none absolute -top-20 left-1/2 -z-10 h-80 w-[620px] -translate-x-1/2 rounded-full bg-gradient-to-tr from-indigo-500/25 via-cyan-400/20 to-purple-500/25 blur-3xl opacity-75 dark:opacity-40" />
 
-      {/* Hero Section */}
-      <div className="text-center space-y-4 max-w-5xl mx-auto px-2">
-        {/* Modern Pill Badge */}
-        <div className="inline-flex items-center gap-2 rounded-full border border-indigo-200/80 bg-white/80 px-3.5 py-1.5 text-xs font-semibold text-indigo-700 shadow-xs backdrop-blur-md dark:border-indigo-800/60 dark:bg-zinc-900/80 dark:text-indigo-300">
-          <Sparkles className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400 animate-pulse" />
-          <span>Ask Stellar Anything</span>
-          <span className="h-1 w-1 rounded-full bg-indigo-400" />
-          <span className="font-normal text-zinc-500 dark:text-zinc-400">
-            Natural-Language Blockchain Explorer
-          </span>
+      {/* Hero Section (collapsed when showing query results) */}
+      {!hasActiveResult && (
+        <div className="text-center space-y-4 max-w-5xl mx-auto px-2">
+          {/* Modern Pill Badge */}
+          <div className="inline-flex items-center gap-2 rounded-full border border-indigo-200/80 bg-white/80 px-3.5 py-1.5 text-xs font-semibold text-indigo-700 shadow-xs backdrop-blur-md dark:border-indigo-800/60 dark:bg-zinc-900/80 dark:text-indigo-300">
+            <Sparkles className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400 animate-pulse" />
+            <span>Ask Stellar Anything</span>
+            <span className="h-1 w-1 rounded-full bg-indigo-400" />
+            <span className="font-normal text-zinc-500 dark:text-zinc-400">
+              Natural-Language Blockchain Explorer
+            </span>
+          </div>
+
+          {/* Hero Headline (Appears in 1 line on desktop) */}
+          <h1 className="text-3xl sm:text-5xl lg:text-5xl font-black tracking-tight leading-tight sm:whitespace-nowrap">
+            Stellar Chain, explained{" "}
+            <span className="bg-gradient-to-r from-indigo-600 via-indigo-500 to-cyan-500 bg-clip-text text-transparent dark:from-indigo-400 dark:via-cyan-300 dark:to-cyan-400">
+              in plain English.
+            </span>
+          </h1>
+
+          {/* Hero Subtitle (Wider width to appear in 1 line on desktop) */}
+          <p className="mx-auto max-w-4xl text-base sm:text-lg font-normal leading-relaxed text-zinc-600 dark:text-zinc-400 md:whitespace-nowrap">
+            Understand what is happening on Stellar, simply. Paste any wallet address, transaction hash, or ask a question.
+          </p>
         </div>
+      )}
 
-        {/* Hero Headline (Appears in 1 line on desktop) */}
-        <h1 className="text-3xl sm:text-5xl lg:text-5xl font-black tracking-tight leading-tight sm:whitespace-nowrap">
-          Stellar Chain, explained{" "}
-          <span className="bg-gradient-to-r from-indigo-600 via-indigo-500 to-cyan-500 bg-clip-text text-transparent dark:from-indigo-400 dark:via-cyan-300 dark:to-cyan-400">
-            in plain English.
-          </span>
-        </h1>
+      {/* Main Search Component */}
+      <div
+        className={
+          hasActiveResult
+            ? "mx-auto max-w-4xl space-y-3"
+            : "mt-10 mx-auto max-w-3xl"
+        }
+      >
+        {hasActiveResult && (
+          <div className="flex items-center justify-between">
+            <button
+              type="button"
+              onClick={handleResetToHome}
+              className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-slate-400 transition hover:bg-white/5 hover:text-white"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Back to explorer home</span>
+            </button>
 
-        {/* Hero Subtitle (Wider width to appear in 1 line on desktop) */}
-        <p className="mx-auto max-w-4xl text-base sm:text-lg font-normal leading-relaxed text-zinc-600 dark:text-zinc-400 md:whitespace-nowrap">
-          Understand what is happening on Stellar, simply. Paste any wallet address, transaction hash, or ask a question.
-        </p>
-      </div>
+            <button
+              type="button"
+              onClick={handleResetToHome}
+              className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs font-medium text-slate-300 transition hover:border-white/20 hover:text-white"
+            >
+              <X className="h-3 w-3" />
+              <span>Clear</span>
+            </button>
+          </div>
+        )}
 
-      {/* Main Search Component (Constrained to max-w-3xl) */}
-      <div className="mt-10 max-w-3xl mx-auto">
         <SearchBar
           key={`${seedInput}-${network}`}
           initialValue={seedInput}
@@ -166,18 +209,14 @@ export default function HomePage() {
 
       {/* Natural Language Query Result View */}
       {queryResult && (
-        <div className="mt-10">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
-              Query Result
-            </h2>
-            <button
-              type="button"
-              onClick={() => setQueryResult(null)}
-              className="text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200"
-            >
-              Clear result
-            </button>
+        <div className="mx-auto mt-6 max-w-4xl">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
+            <div className="text-xs text-slate-400">
+              Showing result for{" "}
+              <span className="font-medium text-slate-200">
+                &ldquo;{queryResult.question}&rdquo;
+              </span>
+            </div>
           </div>
           <NaturalLanguageResult result={queryResult} />
         </div>

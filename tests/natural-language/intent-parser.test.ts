@@ -124,4 +124,22 @@ describe("Natural-language intent parser", () => {
     );
     expect(feeIntent.intent).toBe("network_pulse");
   });
+
+  it("parses specific ledger and latest ledger breakdown queries as ledger_details", () => {
+    const specificLedger = parseIntentDeterministic(
+      "Show ledger 65840099",
+      undefined,
+      fixedNow
+    );
+    expect(specificLedger.intent).toBe("ledger_details");
+    expect(specificLedger.ledgerSequence).toBe(65840099);
+
+    const latestLedgerOps = parseIntentDeterministic(
+      "What happened in the latest ledger?",
+      undefined,
+      fixedNow
+    );
+    expect(latestLedgerOps.intent).toBe("ledger_details");
+    expect(latestLedgerOps.ledgerSequence).toBeUndefined();
+  });
 });

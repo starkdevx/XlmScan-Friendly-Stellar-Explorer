@@ -169,6 +169,32 @@ export interface HumanizedTransaction {
   humanizerVersion: number;
 }
 
+export interface LedgerTransactionSummary {
+  hash: string;
+  successful: boolean;
+  sourceAccount: string;
+  operationCount: number;
+  feeChargedXlm: string;
+  memo?: { type: string; value: string };
+  createdAt: string;
+}
+
+export interface LedgerBreakdownResult {
+  network: StellarNetwork;
+  sequence: number;
+  closedAt: string;
+  successfulTxCount: number;
+  failedTxCount: number;
+  operationCount: number;
+  txSetOperationCount: number;
+  protocolVersion: number;
+  baseFeeXlm: string;
+  feePoolXlm: string;
+  transactions: LedgerTransactionSummary[];
+  fetchedAt: string;
+  coverage: CoverageInfo;
+}
+
 export interface NetworkPulseResult {
   network: StellarNetwork;
   sequence: number;
@@ -226,4 +252,9 @@ export interface StellarProvider {
     options?: { startLedger?: number; limit?: number }
   ): Promise<{ events: DecodedEvent[]; coverage: CoverageInfo }>;
   getNetworkPulse?(network: StellarNetwork): Promise<NetworkPulseResult>;
+  getLedgerBreakdown?(
+    network: StellarNetwork,
+    sequence?: number,
+    limit?: number
+  ): Promise<LedgerBreakdownResult>;
 }
