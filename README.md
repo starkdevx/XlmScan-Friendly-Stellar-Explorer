@@ -5,11 +5,11 @@ Ask questions about Stellar in plain natural language and get clear, human-reada
 ## What You Can Ask & Explore
 
 - **Ask Stellar in Natural Language**: Query the blockchain in everyday English without knowing Stellar RPC or XDR:
-  - *"How much USDC did `G...` receive this week?"*
-  - *"Show the last 5 outgoing XLM transfers for `G...`"*
+  - *"How much USDC did GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN receive this week?"*
+  - *"Show the last 5 XLM transfers for GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"*
   - *"How is Stellar network health right now?"* or *"Are Stellar fees high?"*
   - *"Show ledger 65840099"* or *"What happened in the latest ledger?"*
-  - *"Explain transaction `<64-char-hash>`"*
+  - *"Explain transaction 2f7d7912d1dda5d97d69e81f54afb2462864b1e66d728c5ea608538f2ee688a6"*
   - *"Show recent events for contract `C...`"*
 - **Wallets & Token Balances (`G...`)**: Paginated token table (XLM, classic assets, Soroban tokens) with instant built-in token icons (`lib/stellar/token-icons.ts`), 2-decimal rounding, zero-balance filtering, copyable issuers, and transfer history.
 - **Plain-English Transactions (`64-char hash`)**: Human-readable summaries, status/fee/ledger stats, decoded memos, token movements, and operation-by-operation timelines.
@@ -21,27 +21,27 @@ Ask questions about Stellar in plain natural language and get clear, human-reada
 ### 1. Stellar network health & fees (Network)
 Live Stellar network health, finality speed, `tx/s`, protocol version, and real-time fee gauge.
 
-![Stellar network health & fees](docs/screenshots/network-health.png)
+![Stellar network health & fees](https://github.com/starkdevx/XlmScan-Friendly-Stellar-Explorer/blob/main/demo/network.png)
 
 ### 2. What did this wallet receive this week? (Query)
 Natural-language query response showing incoming asset totals and supporting transfers.
 
-![What did this wallet receive this week?](docs/screenshots/wallet-query.png)
+![What did this wallet receive this week?](https://github.com/starkdevx/XlmScan-Friendly-Stellar-Explorer/blob/main/demo/transfer.png)
 
 ### 3. Explain a sample transaction (Tx)
 Plain-English transaction breakdown with status, ledger, fee, token movements, and operations.
 
-![Explain a sample transaction](docs/screenshots/transaction-explain.png)
+![Explain a sample transaction](https://github.com/starkdevx/XlmScan-Friendly-Stellar-Explorer/blob/main/demo/tx.png)
 
-### 4. Check Circle USDC Issuer (Wallet)
+### 4. Check Account Info (Wallet)
 Wallet overview featuring a paginated, icon-rich token balance table and activity feed.
 
-![Check Circle USDC Issuer](docs/screenshots/wallet-overview.png)
+![Check Account Info](https://github.com/starkdevx/XlmScan-Friendly-Stellar-Explorer/blob/main/demo/account.png)
 
 ### 5. Latest block breakdown (Ledger)
 Ledger summary strip paired with a clickable row table of transactions inside the ledger.
 
-![Latest block breakdown](docs/screenshots/ledger-breakdown.png)
+![Latest block breakdown](https://github.com/starkdevx/XlmScan-Friendly-Stellar-Explorer/blob/main/demo/block.png)
 
 ## Architecture
 
