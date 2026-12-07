@@ -18,13 +18,7 @@ export function HistoryWarning({
   if (!coverage) return null;
 
   const providerLabel =
-    coverage.provider === "alchemy"
-      ? "Alchemy"
-      : coverage.provider === "quicknode"
-      ? "QuickNode"
-      : coverage.provider === "horizon_public"
-      ? "Public Stellar Horizon / RPC"
-      : "Cache";
+    coverage.provider === "cache" ? "Cache" : "Stellar RPC & Horizon";
 
   return (
     <div className="animate-fade-up-delay-3 rounded-2xl border border-white/10 bg-[#0c1120]/80 p-4 text-xs text-slate-400 backdrop-blur-md">
