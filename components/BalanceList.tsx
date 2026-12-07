@@ -15,24 +15,11 @@ import {
 } from "lucide-react";
 import type { AccountBalance } from "@/lib/stellar/providers/types";
 import { formatAmount, shortenAddress } from "@/lib/stellar/utils/format";
+import { TokenAvatar } from "./TokenAvatar";
 
 interface BalanceListProps {
   balances: AccountBalance[];
   compactLimit?: number;
-}
-
-function getTokenAvatarStyle(code: string, type: AccountBalance["asset"]["type"]): string {
-  const upper = code.toUpperCase();
-  if (type === "native" || upper === "XLM") {
-    return "from-cyan-400 via-sky-500 to-indigo-600 text-white";
-  }
-  if (upper === "USDC" || upper === "EURC" || upper === "USDT" || upper === "PYUSD") {
-    return "from-emerald-400 to-teal-600 text-white";
-  }
-  if (type === "soroban") {
-    return "from-fuchsia-500 to-purple-600 text-white";
-  }
-  return "from-indigo-500 to-violet-600 text-white";
 }
 
 const PAGE_SIZE_OPTIONS = [10, 20, 30] as const;
@@ -195,7 +182,6 @@ export function BalanceList({ balances, compactLimit }: BalanceListProps) {
             const isSoroban = item.asset.type === "soroban";
             const isZero = Number(item.balance) === 0;
             const identifier = item.asset.issuer ?? item.asset.contractId;
-            const avatarStyle = getTokenAvatarStyle(item.asset.code, item.asset.type);
 
             return (
               <div
@@ -206,11 +192,7 @@ export function BalanceList({ balances, compactLimit }: BalanceListProps) {
               >
                 {/* Token Column */}
                 <div className="col-span-6 flex items-center gap-3 min-w-0 sm:col-span-5">
-                  <div
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br text-[10px] font-bold tracking-tight shadow-sm ${avatarStyle}`}
-                  >
-                    {item.asset.code.slice(0, 4)}
-                  </div>
+                  <TokenAvatar code={item.asset.code} type={item.asset.type} size="md" />
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
                       <span className="truncate font-heading text-sm font-semibold text-white">

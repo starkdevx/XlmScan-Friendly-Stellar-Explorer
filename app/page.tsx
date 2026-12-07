@@ -61,10 +61,10 @@ const CAPABILITIES = [
   },
   {
     icon: Activity,
-    title: "Live Ledgers & Fees",
-    desc: "Check the latest block, ledger transactions, and fee levels.",
+    title: "Network Health & Fees",
+    desc: "Check live ledger speed, TPS, network health, and fee levels.",
     badge: "Real-time",
-    prompt: "What is the latest ledger and current Stellar fee?",
+    prompt: "How is Stellar network health right now?",
     topBar: "from-purple-400 via-fuchsia-500 to-cyan-400",
     iconBg: "from-purple-500/20 to-fuchsia-500/20 text-purple-300 ring-purple-400/25",
   },

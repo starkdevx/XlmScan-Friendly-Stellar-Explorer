@@ -33,6 +33,7 @@ import {
 import { ActivityList } from "./ActivityList";
 import { BalanceList } from "./BalanceList";
 import { HistoryWarning } from "./HistoryWarning";
+import { TokenAvatar } from "./TokenAvatar";
 
 interface NaturalLanguageResultProps {
   result: NaturalLanguageQueryResult;
@@ -75,7 +76,7 @@ function getIntentMeta(result: NaturalLanguageQueryResult) {
       };
     case "network_pulse":
       return {
-        label: "Live Network Pulse",
+        label: "Network Health & Details",
         icon: Activity,
         badgeClass: "border-emerald-400/30 bg-emerald-500/10 text-emerald-300",
         topBar: "from-emerald-400 via-teal-400 to-cyan-500",
@@ -260,7 +261,7 @@ export function NaturalLanguageResult({ result }: NaturalLanguageResultProps) {
           </div>
         )}
 
-        {/* Live Network Pulse & Fee Gauge */}
+        {/* Live Network Health & Details */}
         {pulse && (
           <div className="mt-5 space-y-4">
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -272,21 +273,39 @@ export function NaturalLanguageResult({ result }: NaturalLanguageResultProps) {
                 <div className="mt-1 font-heading text-sm font-bold text-white tabular-nums">
                   #{pulse.sequence.toLocaleString("en-US")}
                 </div>
-              </div>
-
-              <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
-                <div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                  <Clock className="h-3 w-3" />
-                  <span>Closed At</span>
-                </div>
-                <div className="mt-1 text-xs font-semibold text-slate-200">
+                <div className="mt-0.5 text-[11px] text-slate-400">
                   {formatDateTime(pulse.closedAt)}
                 </div>
               </div>
 
               <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+                <div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  <Activity className="h-3 w-3" />
+                  <span>Speed & TPS</span>
+                </div>
+                <div className="mt-1 font-heading text-sm font-bold text-emerald-300 tabular-nums">
+                  ~{pulse.avgCloseTimeSec}s finality
+                </div>
+                <div className="mt-0.5 text-[11px] text-slate-400 tabular-nums">
+                  {pulse.txPerSecond} tx/s · {pulse.opsPerSecond} ops/s
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
                 <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                  Transactions
+                  Protocol & Reserve
+                </div>
+                <div className="mt-1 font-heading text-sm font-bold text-white tabular-nums">
+                  Protocol v{pulse.protocolVersion}
+                </div>
+                <div className="mt-0.5 text-[11px] text-slate-400 tabular-nums">
+                  Base reserve: {pulse.baseReserveXlm} XLM
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  Latest Activity
                 </div>
                 <div className="mt-1 font-heading text-sm font-bold text-white tabular-nums">
                   {pulse.successfulTxCount} ok
@@ -296,17 +315,8 @@ export function NaturalLanguageResult({ result }: NaturalLanguageResultProps) {
                     </span>
                   )}
                 </div>
-              </div>
-
-              <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                  Ops & Protocol
-                </div>
-                <div className="mt-1 font-heading text-sm font-bold text-white tabular-nums">
-                  {pulse.operationCount} ops{" "}
-                  <span className="text-xs font-medium text-cyan-300">
-                    · v{pulse.protocolVersion}
-                  </span>
+                <div className="mt-0.5 text-[11px] text-slate-400 tabular-nums">
+                  {pulse.operationCount} operations
                 </div>
               </div>
             </div>
@@ -316,7 +326,7 @@ export function NaturalLanguageResult({ result }: NaturalLanguageResultProps) {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-xs font-semibold text-white">
                   <Gauge className="h-4 w-4 text-cyan-400" />
-                  <span>Network Fee Gauge</span>
+                  <span>Network Fee & Capacity Gauge</span>
                 </div>
 
                 <div className="flex items-center gap-2">
@@ -389,6 +399,22 @@ export function NaturalLanguageResult({ result }: NaturalLanguageResultProps) {
                   </div>
                 </div>
               </div>
+            </div>
+
+            {/* Plain-English Network Facts */}
+            <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-300">
+              <span className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-1.5">
+                Consensus: <strong className="text-white">SCP (No Mining)</strong>
+              </span>
+              <span className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-1.5">
+                Epochs: <strong className="text-white">None (Continuous Ledgers)</strong>
+              </span>
+              <span className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-1.5">
+                Total XLM Supply:{" "}
+                <strong className="text-cyan-300">
+                  {formatAmount(pulse.totalCoinsXlm)} XLM
+                </strong>
+              </span>
             </div>
           </div>
         )}
@@ -523,6 +549,7 @@ export function NaturalLanguageResult({ result }: NaturalLanguageResultProps) {
                       key={idx}
                       className="inline-flex items-center gap-2 rounded-xl border border-emerald-400/20 bg-emerald-500/10 px-3 py-1.5 text-xs"
                     >
+                      <TokenAvatar code={m.assetCode} size="xs" />
                       <span className="font-heading font-bold text-emerald-300 tabular-nums">
                         {formatAmount(m.amount)} {m.assetCode}
                       </span>

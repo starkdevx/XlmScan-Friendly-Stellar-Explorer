@@ -211,6 +211,13 @@ export interface NetworkPulseResult {
   p90FeeXlm: string;
   ledgerCapacityUsage: number;
   feeStatus: "Normal" | "Elevated" | "Surge";
+  networkHealth: "Healthy" | "Delayed";
+  avgCloseTimeSec: number;
+  txPerSecond: number;
+  opsPerSecond: number;
+  totalCoinsXlm: string;
+  feePoolXlm: string;
+  baseReserveXlm: string;
   fetchedAt: string;
   coverage: CoverageInfo;
 }

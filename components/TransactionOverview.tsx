@@ -20,6 +20,7 @@ import type {
 import { formatAmount, shortenAddress } from "@/lib/stellar/utils/format";
 import { HistoryWarning } from "./HistoryWarning";
 import { OperationDetails } from "./OperationDetails";
+import { TokenAvatar } from "./TokenAvatar";
 
 interface TransactionOverviewProps {
   transaction: CanonicalTransaction;
@@ -178,13 +179,17 @@ export function TransactionOverview({
                   )}
                 </div>
 
-                <div className="font-heading text-base font-bold text-white tabular-nums">
-                  {formatAmount(m.amount)}{" "}
-                  <span className="text-cyan-300">{m.assetCode}</span>
+                <div className="flex items-center gap-2 font-heading text-base font-bold text-white tabular-nums">
+                  <TokenAvatar code={m.assetCode} size="sm" />
+                  <span>
+                    {formatAmount(m.amount)}{" "}
+                    <span className="text-cyan-300">{m.assetCode}</span>
+                  </span>
                   {m.destAssetCode && (
-                    <span className="text-slate-400">
+                    <span className="inline-flex items-center gap-1.5 text-slate-400">
                       {" "}
                       → {m.destAmount ? formatAmount(m.destAmount) : ""}{" "}
+                      <TokenAvatar code={m.destAssetCode} size="xs" />
                       <span className="text-emerald-300">{m.destAssetCode}</span>
                     </span>
                   )}

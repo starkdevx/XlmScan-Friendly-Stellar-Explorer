@@ -250,7 +250,7 @@ export function parseIntentDeterministic(
   if (
     !address &&
     !txHash &&
-    /\b(?:latest|current|last|newest|recent)\s+(?:block|ledger)\b|\b(?:network\s+(?:pulse|status|health|load|congestion)|gas\s+fees?|fee\s+stats?|fees?\s+(?:high|low|normal|right\s+now)|stellar\s+fees?)\b/.test(
+    /\b(?:latest|current|last|newest|recent)\s+(?:block|ledger)\b|\b(?:network\s+(?:pulse|status|health|load|congestion|details?|info)|stellar\s+(?:health|network|status|fees?|tps|speed)|is\s+stellar\s+(?:healthy|up|down|busy|fast)|how\s+(?:is|fast)\s+(?:the\s+)?stellar|gas\s+fees?|fee\s+stats?|fees?\s+(?:high|low|normal|right\s+now))\b/.test(
       lower
     )
   ) {
@@ -350,7 +350,7 @@ function buildIntentSystemPrompt(
       ? `Current page transaction hash context: ${context.txHash}`
       : "",
     "If the user asks for a specific ledger/block number (e.g. 'Show ledger 65840099') or what happened / transactions inside the latest ledger, return intent='ledger_details' with optional ledgerSequence.",
-    "If the user asks about the latest block/ledger number, network status/congestion, or Stellar transaction fees without needing an address, return intent='network_pulse'.",
+    "If the user asks about Stellar network health, network details/status, TPS/speed, latest block/ledger number, or Stellar transaction fees without needing an address, return intent='network_pulse'.",
     "If the user asks about a wallet without providing an address and there is no address context, return intent='ambiguous' with clarification_needed.",
     "Return ONLY valid JSON.",
   ]

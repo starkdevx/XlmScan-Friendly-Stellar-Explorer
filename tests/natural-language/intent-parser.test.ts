@@ -123,6 +123,13 @@ describe("Natural-language intent parser", () => {
       fixedNow
     );
     expect(feeIntent.intent).toBe("network_pulse");
+
+    const healthIntent = parseIntentDeterministic(
+      "How is Stellar network health right now?",
+      undefined,
+      fixedNow
+    );
+    expect(healthIntent.intent).toBe("network_pulse");
   });
 
   it("parses specific ledger and latest ledger breakdown queries as ledger_details", () => {

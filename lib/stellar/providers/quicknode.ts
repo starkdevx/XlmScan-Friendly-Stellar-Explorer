@@ -438,7 +438,7 @@ export class QuickNodeProvider implements StellarProvider {
     const [ledgersRes, feeStatsRes] = await Promise.all([
       fetchJsonWithTimeout<{
         _embedded?: { records?: Array<Record<string, unknown>> };
-      }>(`${horizonUrl}/ledgers?order=desc&limit=1`),
+      }>(`${horizonUrl}/ledgers?order=desc&limit=5`),
       fetchJsonWithTimeout<{
         last_ledger_base_fee?: string;
         ledger_capacity_usage?: string;
@@ -446,7 +446,8 @@ export class QuickNodeProvider implements StellarProvider {
       }>(`${horizonUrl}/fee_stats`),
     ]);
 
-    const latest = ledgersRes._embedded?.records?.[0];
+    const records = ledgersRes._embedded?.records ?? [];
+    const latest = records[0];
     if (!latest) {
       throw new Error("No latest ledger returned from Horizon");
     }
@@ -457,6 +458,40 @@ export class QuickNodeProvider implements StellarProvider {
     const failedTxCount = Number(latest.failed_transaction_count ?? 0);
     const operationCount = Number(latest.operation_count ?? 0);
     const protocolVersion = Number(latest.protocol_version ?? 0);
+
+    // Compute average close time & throughput across the fetched recent ledgers
+    let avgCloseTimeSec = 5.5;
+    if (records.length >= 2) {
+      const newestMs = new Date(String(records[0].closed_at ?? "")).getTime();
+      const oldestMs = new Date(
+        String(records[records.length - 1].closed_at ?? "")
+      ).getTime();
+      const diffSec = (newestMs - oldestMs) / 1000;
+      if (Number.isFinite(diffSec) && diffSec > 0) {
+        avgCloseTimeSec = Math.round((diffSec / (records.length - 1)) * 10) / 10;
+      }
+    }
+
+    const totalTxsInWindow = records.reduce(
+      (sum, r) =>
+        sum +
+        Number(r.successful_transaction_count ?? 0) +
+        Number(r.failed_transaction_count ?? 0),
+      0
+    );
+    const totalOpsInWindow = records.reduce(
+      (sum, r) => sum + Number(r.operation_count ?? 0),
+      0
+    );
+    const windowDurationSec = Math.max(avgCloseTimeSec * records.length, 1);
+    const txPerSecond =
+      Math.round((totalTxsInWindow / windowDurationSec) * 10) / 10;
+    const opsPerSecond =
+      Math.round((totalOpsInWindow / windowDurationSec) * 10) / 10;
+
+    const latestAgeSec = (Date.now() - new Date(closedAt).getTime()) / 1000;
+    const networkHealth: NetworkPulseResult["networkHealth"] =
+      Number.isFinite(latestAgeSec) && latestAgeSec > 30 ? "Delayed" : "Healthy";
 
     const baseFeeStroops = String(
       feeStatsRes.last_ledger_base_fee ?? latest.base_fee_in_stroops ?? "100"
@@ -497,12 +532,21 @@ export class QuickNodeProvider implements StellarProvider {
       p90FeeXlm: stroopsToXlm(p90FeeStroops),
       ledgerCapacityUsage,
       feeStatus,
+      networkHealth,
+      avgCloseTimeSec,
+      txPerSecond,
+      opsPerSecond,
+      totalCoinsXlm: String(latest.total_coins ?? "0"),
+      feePoolXlm: String(latest.fee_pool ?? "0"),
+      baseReserveXlm: stroopsToXlm(
+        String(latest.base_reserve_in_stroops ?? "5000000")
+      ),
       fetchedAt: new Date().toISOString(),
       coverage: {
         provider: this.name,
         method: "horizon/ledgers+fee_stats",
         latestLedger: sequence,
-        note: "Live snapshot from Stellar Horizon latest ledger and fee stats.",
+        note: "Live snapshot from Stellar Horizon recent ledgers and fee stats.",
       },
     };
   }
